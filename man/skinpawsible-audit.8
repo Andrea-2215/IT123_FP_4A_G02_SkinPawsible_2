@@ -1,0 +1,120 @@
+.TH SKINPAWSIBLE-AUDIT 8 "2026" "Group 2" "SkinPawsible Administration"
+.SH NAME
+skinpawsible-audit \- security audit, configuration backup and hardening scripts for the SkinPawsible web server
+.SH SYNOPSIS
+.B skinpawsible-audit.sh
+[\-\-help] [\-\-label NAME] [\-\-dir DIR]
+.br
+.B skinpawsible-confbackup.sh
+[\-\-help] [BACKUP_DIR]
+.br
+.B skinpawsible-harden.sh
+[\-\-help] [\-\-yes] [\-\-undo BACKUP_FILE]
+.SH DESCRIPTION
+These three Bash scripts check the security of the Ubuntu Server 24.04 LTS virtual machine that hosts the SkinPawsible veterinary web dashboard, fix the weaknesses they find, and prove that the fixes work.
+The audit script runs a 24\-item checklist (21 items checked automatically, 3 marked MANUAL) drawn from the CIS Ubuntu Linux 24.04 LTS Benchmark and the CIS Apache HTTP Server 2.4 Benchmark, and writes a dated Pass or Fail report with evidence for each item.
+The configuration backup script archives every configuration file that hardening changes.
+The hardening script runs the backup first, applies the fixes, checks that the site still answers, and runs the audit again.
+All three scripts must be run as root and are meant for the system administrator of the SkinPawsible server only.
+Run them only on your own virtual machine.
+.SH COMMANDS
+.TP
+.B skinpawsible-audit.sh
+Checks accounts and sudo access, SSH settings, the Apache web server and the application files, and prints one line per item (ID, severity, PASS, FAIL or MANUAL, description and evidence).
+The same lines are saved in a report file named audit\-LABEL\-DATE_TIME.txt, followed by a summary of passed, failed and manual items.
+.RS
+.TP
+.B \-\-label NAME
+Word put in the report file name, for example before or after. Letters, digits, \- and _ only. Default: run.
+.TP
+.B \-\-dir DIR
+Folder for the reports. Default: /var/log/skinpawsible\-audit.
+.TP
+.B \-\-help
+Show the usage message.
+.RE
+.TP
+.B skinpawsible-confbackup.sh
+Archives the configuration files that the hardening script creates or edits (SSH, Apache, ufw) into a dated, compressed tar file.
+Files that do not exist yet are skipped with a notice.
+The script refuses to run with less than 10 MB free, then verifies the archive with gzip and by comparing the number of files listed with the number archived.
+The last line it prints is BACKUP_FILE=path.
+.RS
+.TP
+.B BACKUP_DIR
+Where to store the archive. Default: /root/confbackups.
+.RE
+.TP
+.B skinpawsible-harden.sh
+Asks for confirmation, runs skinpawsible\-confbackup.sh, then applies the fixes: no root login over SSH, MaxAuthTries 3, no X11 forwarding, ClientAliveInterval 300; ServerTokens Prod, X\-Content\-Type\-Options and X\-Frame\-Options headers, directory listing off; ufw enabled with only ports 22 and 80 allowed.
+It tests the new SSH and Apache configuration before reloading, checks that the login page returns HTTP 200, and runs the audit again with the label after.
+It needs skinpawsible\-confbackup.sh and skinpawsible\-audit.sh in the same folder.
+.RS
+.TP
+.B \-\-yes
+Do not ask for confirmation.
+.TP
+.B \-\-undo BACKUP_FILE
+Remove the hardening files, disable ufw and restore the configuration from BACKUP_FILE.
+.RE
+.SH EXAMPLES
+Run the first audit and save the report as "before":
+.PP
+.B sudo ./skinpawsible\-audit.sh \-\-label before
+.PP
+Make a configuration backup by itself:
+.PP
+.B sudo ./skinpawsible\-confbackup.sh /root/confbackups
+.PP
+Apply the hardening without a confirmation prompt:
+.PP
+.B sudo ./skinpawsible\-harden.sh \-\-yes
+.PP
+Undo the hardening with a backup made earlier:
+.PP
+.B sudo ./skinpawsible\-harden.sh \-\-undo /root/confbackups/skinpawsible\-conf\-2026\-11\-25_074808.tar.gz
+.SH FILES
+.TP
+.I /var/log/skinpawsible\-audit/
+Audit reports (folder mode 700, root only).
+.TP
+.I /root/confbackups/
+Configuration backups (folder mode 700, archives mode 600).
+.TP
+.I /etc/ssh/sshd_config.d/00\-skinpawsible\-hardening.conf
+SSH settings added by hardening.
+.TP
+.I /etc/apache2/conf\-available/skinpawsible\-hardening.conf
+Apache security headers and directory listing setting added by hardening.
+.TP
+.I /etc/apache2/conf\-available/security.conf
+Apache file where ServerTokens Prod is set.
+.TP
+.I /var/www/skinpawsible
+Web root of the application (override with SKP_WEBROOT).
+.TP
+.I /opt/skinpawsible\-src
+Folder holding the Firestore and Storage rules files checked by the audit (override with SKP_RULES_DIR).
+.PP
+The environment variable SKP_URL (default http://localhost) sets the address the scripts test.
+.SH EXIT STATUS
+.TP
+.B skinpawsible-audit.sh
+0 if no item failed; 1 if at least one item failed; 2 for wrong usage, running without root or a missing tool.
+.TP
+.B skinpawsible-confbackup.sh
+0 on success; 1 on failure (not root, missing tool, no files, no free space, archive could not be created or verified); 2 for wrong usage.
+.TP
+.B skinpawsible-harden.sh
+0 if the server was hardened and the re\-audit has no FAIL; 1 on any failure or if a FAIL remains; 2 for wrong usage.
+.SH AUTHORS
+Andrea B. Bombales (System Administrator),
+Julie Ana B. Merle (Service and Monitoring Lead),
+Mikaela Francine B. Miranda (Maintenance and Updates Lead),
+Pauleen Anne D. Siojo (Documentation and Testing Lead).
+.SH SEE ALSO
+.BR tar (1),
+.BR gzip (1),
+.BR sshd_config (5),
+.BR ufw (8),
+.BR apache2ctl (8)

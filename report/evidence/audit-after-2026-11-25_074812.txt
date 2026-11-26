@@ -1,0 +1,33 @@
+Skinpawsible security audit
+Host    : skinpawsible-vm
+Date    : Wed Nov 25 07:48:12 AM UTC 2026
+Label   : after
+Webroot : /var/www/skinpawsible
+----------------------------------------------------------------
+ACC-01  High    PASS    Only root has UID 0 | evidence: got "root", expected "root"
+ACC-02  High    PASS    No account has an empty password | evidence: got "0", expected "0"
+ACC-03  Medium  PASS    /etc/shadow mode is 640 or stricter | evidence: mode is 640
+ACC-04  Medium  PASS    No active NOPASSWD sudo rules | evidence: got "0", expected "0"
+ACC-05  Medium  MANUAL  Review the members of the sudo group | evidence: sudo:x:27:sysadmin
+SSH-01  Low     PASS    Root login over SSH is disabled | evidence: got "no", expected "no"
+SSH-02  High    PASS    Empty passwords are refused over SSH | evidence: got "no", expected "no"
+SSH-03  Medium  PASS    MaxAuthTries is 4 or less | evidence: maxauthtries is "3"
+SSH-04  Low     PASS    X11 forwarding is off | evidence: got "no", expected "no"
+SSH-05  Low     PASS    ClientAliveInterval is set (greater than 0) | evidence: clientaliveinterval is "300"
+WEB-01  High    PASS    Apache worker processes do not run as root | evidence: worker users: "www-data"
+WEB-02  Medium  PASS    Directory listing is off (pages containing 'Index of' for /css/) | evidence: got "0", expected "0"
+WEB-03  Low     PASS    Server header hides version (ServerTokens Prod) | evidence: got "Apache", expected "Apache"
+WEB-04  Low     PASS    HTTP TRACE is disabled | evidence: TRACE returned HTTP 405
+WEB-05  Low     PASS    X-Content-Type-Options header is nosniff | evidence: got "nosniff", expected "nosniff"
+WEB-06  Medium  PASS    X-Frame-Options header is sent | evidence: x-frame-options is "SAMEORIGIN"
+WEB-07  Medium  PASS    Host firewall (ufw) is active | evidence: got "Status: active", expected "Status: active"
+WEB-08  Medium  MANUAL  Only ports 22 and 80 listen on the network | evidence: 0.0.0.0:22 127.0.0.54:53 127.0.0.53%lo:53 [::]:22 *:80
+APP-01  High    PASS    No secret or development files in the web root | evidence: got "0", expected "0"
+APP-02  High    PASS    Sensitive project files cannot be downloaded over HTTP | evidence: HTTP codes: /.firebaserc=404 /current-firestore.rules=404 /appCodeSkinpawsible.zip=404 /functions/.env.skinpawsible=404
+APP-03  Medium  PASS    No world-writable files in the web root | evidence: got "0", expected "0"
+APP-04  Medium  PASS    Web server account cannot write to the web root | evidence: got "0", expected "0"
+APP-05  High    PASS    Firestore and Storage rules have no 'if true' rule | evidence: open rules found: current-firestore.rules=0 storage.rules=0
+APP-06  Medium  MANUAL  Firebase console review: API key restrictions and authorized domains | evidence: attach a screenshot as evidence/APP-06.png
+----------------------------------------------------------------
+Summary: 21 passed, 0 failed, 3 manual
+Report saved to: /var/log/skinpawsible-audit/audit-after-2026-11-25_074812.txt
